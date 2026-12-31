@@ -2,9 +2,9 @@
   "profile": "custom",
   "measurement": {
     "toolCount": 86,
-    "toolsListBytes": 118789,
+    "toolsListBytes": 118914,
     "descriptionsBytes": 17327,
-    "inputSchemasBytes": 80814,
+    "inputSchemasBytes": 80939,
     "largestTool": {
       "name": "import_wise_transactions",
       "bytes": 9657
@@ -166,6 +166,11 @@
               "RECOVERY_RELEASED",
               "SENT",
               "DELETE_FAILED",
+              "PREPARE_FAILED",
+              "CONFIRM_FAILED",
+              "LEDGER_CHECK_FAILED",
+              "RELEASED",
+              "ACKNOWLEDGED",
               "CONNECTION_SWITCH_INTERRUPTED",
               "STOPPED",
               "MUTATION_INDETERMINATE",
@@ -198,7 +203,9 @@
               "bank_account",
               "invoice_info",
               "tool_execution",
-              "company_data"
+              "company_data",
+              "camt_journal_review",
+              "company_vat_status"
             ],
             "type": "string"
           },

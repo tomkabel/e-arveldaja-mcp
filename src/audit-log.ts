@@ -53,6 +53,9 @@ export const AUDIT_ENTITY_TYPES = [
   // Meta (connection-switch-interrupted in-flight tool)
   "tool_execution",
   "company_data",
+  // Workflow state outside the RIK records
+  "camt_journal_review",
+  "company_vat_status",
 ] as const;
 
 export const AUDIT_ACTIONS = [
@@ -71,6 +74,13 @@ export const AUDIT_ACTIONS = [
   "RECOVERY_RELEASED",
   "SENT",
   "DELETE_FAILED",
+  // Bank reconciliation steps that did not complete or did not verify
+  "PREPARE_FAILED",
+  "CONFIRM_FAILED",
+  "LEDGER_CHECK_FAILED",
+  // Owner decisions: a held verified reading released, a CAMT review accepted
+  "RELEASED",
+  "ACKNOWLEDGED",
   "CONNECTION_SWITCH_INTERRUPTED",
   // A cancelled call, or one cut short by the server closing, that had written something
   "STOPPED",
@@ -82,12 +92,13 @@ export const AUDIT_ACTIONS = [
 export const AuditEntityType = z.enum(AUDIT_ENTITY_TYPES);
 export const AuditAction = z.enum(AUDIT_ACTIONS);
 export type AuditEntityType = z.infer<typeof AuditEntityType>;
+export type AuditAction = z.infer<typeof AuditAction>;
 
 export interface AuditEntry {
   timestamp: string;
   tool: string;
-  action: string;
-  entity_type: string;
+  action: AuditAction;
+  entity_type: AuditEntityType;
   entity_id?: number;
   summary: string;
   details: Record<string, unknown>;
@@ -517,14 +528,14 @@ function getLang(): Lang {
   return v === "en" ? "en" : "et";
 }
 
-const ACTION_LABELS: Record<Lang, Record<string, string>> = {
-  et: { EXPORTED: "Eksporditud", RECOVERY_ADOPTED: "Taastamisel seostatud", RECOVERY_RELEASED: "Taastamise ootel olek lõpetatud", CREATED: "Loodud", UPDATED: "Muudetud", DELETED: "Kustutatud", DEACTIVATED: "Deaktiveeritud", REACTIVATED: "Taasaktiveeritud", CONFIRMED: "Kinnitatud", INVALIDATED: "Tühistatud", UPLOADED: "Üles laetud", IMPORTED: "Imporditud", SENT: "Saadetud", DELETE_FAILED: "Kustutamine ebaõnnestus", CONNECTION_SWITCH_INTERRUPTED: "Ühenduse vahetus katkestatud", STOPPED: "Katkestatud", MUTATION_INDETERMINATE: "Mutatsiooni tulemus määramatu", LOG_CLEARED: "Logi tühjendatud" },
-  en: { EXPORTED: "Exported", RECOVERY_ADOPTED: "Recovery adopted", RECOVERY_RELEASED: "Recovery released", CREATED: "Created", UPDATED: "Updated", DELETED: "Deleted", DEACTIVATED: "Deactivated", REACTIVATED: "Reactivated", CONFIRMED: "Confirmed", INVALIDATED: "Invalidated", UPLOADED: "Uploaded", IMPORTED: "Imported", SENT: "Sent", DELETE_FAILED: "Delete failed", CONNECTION_SWITCH_INTERRUPTED: "Connection switch interrupted", STOPPED: "Stopped", MUTATION_INDETERMINATE: "Mutation outcome indeterminate", LOG_CLEARED: "Log cleared" },
+const ACTION_LABELS: Record<Lang, Record<AuditAction, string>> = {
+  et: { EXPORTED: "Eksporditud", RECOVERY_ADOPTED: "Taastamisel seostatud", RECOVERY_RELEASED: "Taastamise ootel olek lõpetatud", CREATED: "Loodud", UPDATED: "Muudetud", DELETED: "Kustutatud", DEACTIVATED: "Deaktiveeritud", REACTIVATED: "Taasaktiveeritud", CONFIRMED: "Kinnitatud", INVALIDATED: "Tühistatud", UPLOADED: "Üles laetud", IMPORTED: "Imporditud", SENT: "Saadetud", DELETE_FAILED: "Kustutamine ebaõnnestus", PREPARE_FAILED: "Ettevalmistamine ebaõnnestus", CONFIRM_FAILED: "Kinnitamine ebaõnnestus", LEDGER_CHECK_FAILED: "Kande kontroll ebaõnnestus", RELEASED: "Vabastatud", ACKNOWLEDGED: "Heaks kiidetud", CONNECTION_SWITCH_INTERRUPTED: "Ühenduse vahetus katkestatud", STOPPED: "Katkestatud", MUTATION_INDETERMINATE: "Mutatsiooni tulemus määramatu", LOG_CLEARED: "Logi tühjendatud" },
+  en: { EXPORTED: "Exported", RECOVERY_ADOPTED: "Recovery adopted", RECOVERY_RELEASED: "Recovery released", CREATED: "Created", UPDATED: "Updated", DELETED: "Deleted", DEACTIVATED: "Deactivated", REACTIVATED: "Reactivated", CONFIRMED: "Confirmed", INVALIDATED: "Invalidated", UPLOADED: "Uploaded", IMPORTED: "Imported", SENT: "Sent", DELETE_FAILED: "Delete failed", PREPARE_FAILED: "Preparation failed", CONFIRM_FAILED: "Confirmation failed", LEDGER_CHECK_FAILED: "Ledger check failed", RELEASED: "Released", ACKNOWLEDGED: "Acknowledged", CONNECTION_SWITCH_INTERRUPTED: "Connection switch interrupted", STOPPED: "Stopped", MUTATION_INDETERMINATE: "Mutation outcome indeterminate", LOG_CLEARED: "Log cleared" },
 };
 
-const ENTITY_LABELS: Record<Lang, Record<string, string>> = {
-  et: { company_data: "Ettevõtte andmed", client: "Klient", product: "Toode", journal: "Kanne", transaction: "Pangatehing", sale_invoice: "Müügiarve", purchase_invoice: "Ostuarve", invoice_series: "Arvete seeria", bank_account: "Pangakonto", invoice_info: "Arve seadistus", tool_execution: "Tööriista käivitus" },
-  en: { company_data: "Company data", client: "Client", product: "Product", journal: "Journal", transaction: "Transaction", sale_invoice: "Sale invoice", purchase_invoice: "Purchase invoice", invoice_series: "Invoice series", bank_account: "Bank account", invoice_info: "Invoice settings", tool_execution: "Tool execution" },
+const ENTITY_LABELS: Record<Lang, Record<AuditEntityType, string>> = {
+  et: { company_data: "Ettevõtte andmed", client: "Klient", product: "Toode", journal: "Kanne", transaction: "Pangatehing", sale_invoice: "Müügiarve", purchase_invoice: "Ostuarve", invoice_series: "Arvete seeria", bank_account: "Pangakonto", invoice_info: "Arve seadistus", tool_execution: "Tööriista käivitus", camt_journal_review: "CAMT kande ülevaatus", company_vat_status: "Ettevõtte käibemaksustaatus" },
+  en: { company_data: "Company data", client: "Client", product: "Product", journal: "Journal", transaction: "Transaction", sale_invoice: "Sale invoice", purchase_invoice: "Purchase invoice", invoice_series: "Invoice series", bank_account: "Bank account", invoice_info: "Invoice settings", tool_execution: "Tool execution", camt_journal_review: "CAMT journal review", company_vat_status: "Company VAT status" },
 };
 
 const FIELD_LABELS: Record<Lang, Record<string, string>> = {
@@ -564,12 +575,12 @@ function l(key: string): string {
   return FIELD_LABELS[getLang()][key] ?? humanizeFieldKey(key);
 }
 
-function actionLabel(action: string): string {
-  return ACTION_LABELS[getLang()][action] ?? action;
+function actionLabel(action: AuditAction): string {
+  return ACTION_LABELS[getLang()][action];
 }
 
-function entityLabel(entityType: string): string {
-  return ENTITY_LABELS[getLang()][entityType] ?? entityType;
+function entityLabel(entityType: AuditEntityType): string {
+  return ENTITY_LABELS[getLang()][entityType];
 }
 
 function formatTimestamp(iso: string): string {
@@ -944,6 +955,9 @@ function describeAuditEntry(entry: Omit<AuditEntry, "timestamp">): string {
   return `tool="${entry.tool}" action="${entry.action}" entity="${entry.entity_type}"${id}`;
 }
 
+/** Action names that guided sales wrote before; existing logs keep them. */
+const LEGACY_ACTIONS: Record<string, AuditAction> = { CONFIRM: "CONFIRMED", INVALIDATE: "INVALIDATED", DELETE: "DELETED" };
+
 export interface AuditLogFilter {
   entity_type?: string;
   action?: string;
@@ -1047,7 +1061,7 @@ function getAuditLogFromFile(filePath: string, filter?: AuditLogFilter): string 
       try {
         const meta = JSON.parse(metaMatch[1]!) as { a?: string; e?: string };
         if (filter.entity_type && meta.e !== filter.entity_type) return false;
-        if (filter.action && meta.a !== filter.action) return false;
+        if (filter.action && (LEGACY_ACTIONS[meta.a ?? ""] ?? meta.a) !== filter.action) return false;
         return true;
       } catch {
         return true;
