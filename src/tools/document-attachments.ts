@@ -89,6 +89,29 @@ async function existingDocumentName(resource: BaseResource<unknown>, id: number)
   return file.name || "(unnamed)";
 }
 
+// attach_document and delete_document on one sale invoice, journal or transaction
+// run in call order, so the empty-slot check still holds at the PUT. This process
+// only. Purchase uploads serialize on withPurchaseDocumentLock instead.
+const slotTails = new Map<string, Promise<void>>();
+
+function withDocumentSlotLock<A extends { entity_type: DocumentEntityType; id: number }, T>(
+  api: ApiContext,
+  handler: (args: A) => Promise<T>,
+): (args: A) => Promise<T> {
+  return async args => {
+    if (args.entity_type === "purchase_invoice") return handler(args);
+    const connection = resolveDocumentResource(api, args.entity_type).connectionFingerprint;
+    const key = `${connection}:${args.entity_type}:${args.id}`;
+    const run = () => handler(args);
+    const previous = slotTails.get(key) ?? Promise.resolve();
+    const result = previous.then(run);
+    const tail = result.then(() => undefined, () => undefined);
+    slotTails.set(key, tail);
+    try { return await result; }
+    finally { if (slotTails.get(key) === tail) slotTails.delete(key); }
+  };
+}
+
 export function registerDocumentAttachmentTools(server: McpServer, api: ApiContext): void {
   registerTool(server, "attach_document",
     "Attach a source document (PDF/JPG/PNG) to a purchase invoice, sale invoice, journal, or bank transaction. A record holds one document: an existing one is refused (document_exists) unless replace_existing=true, which overwrites it. RPS requires a source document on every accounting entry; manual journals and directly-booked transactions need one too.",
@@ -100,7 +123,7 @@ export function registerDocumentAttachmentTools(server: McpServer, api: ApiConte
       replace_existing: z.boolean().optional().describe("Overwrite a document already attached to the record (the old file is lost). Default false: refuse with document_exists."),
     },
     { ...destructive, openWorldHint: true, title: "Attach Source Document" },
-    async ({ entity_type, id, file_path, file_name, replace_existing }) => {
+    withDocumentSlotLock(api, async ({ entity_type, id, file_path, file_name, replace_existing }) => {
       if (!file_path.toLowerCase().startsWith("base64:") && !isAbsolute(file_path)) {
         return toolError({ category: "invalid_file_path", error: "file_path must be an absolute path or base64:[<ext>:]<data>." });
       }
@@ -153,7 +176,7 @@ export function registerDocumentAttachmentTools(server: McpServer, api: ApiConte
       } finally {
         if (upload.cleanup) await upload.cleanup();
       }
-    }
+    })
   );
 
   registerTool(server, "get_document",
@@ -204,7 +227,7 @@ export function registerDocumentAttachmentTools(server: McpServer, api: ApiConte
       id: coerceId.describe("ID of the record whose document to delete."),
     },
     { ...destructive, openWorldHint: true, title: "Delete Source Document" },
-    async ({ entity_type, id }) => {
+    withDocumentSlotLock(api, async ({ entity_type, id }) => {
       const resource = resolveDocumentResource(api, entity_type);
       const result = await resource.deleteDocument(id);
       logAudit({
@@ -214,6 +237,6 @@ export function registerDocumentAttachmentTools(server: McpServer, api: ApiConte
         details: {},
       });
       return { content: [{ type: "text", text: toMcpJson(result) }] };
-    }
+    })
   );
 }
