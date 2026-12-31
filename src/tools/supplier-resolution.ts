@@ -4,6 +4,7 @@ import { logAudit } from "../audit-log.js";
 import { normalizeVatValue } from "../document-identifiers.js";
 import { normalizeCompanyName } from "../company-name.js";
 import { validateLegalEntityIdentity } from "../legal-entity-identity.js";
+import { readCappedBody } from "../emta-kmkr.js";
 import { desandboxText } from "../external-text-renderer.js";
 import { matchSupplier } from "../resolution/supplier-default-resolution.js";
 import {
@@ -139,21 +140,19 @@ export async function fetchRegistryData(regCode?: string, country = "EST", fallb
     return null;
   }
 
+  const controller = new AbortController();
+  // The deadline covers the body too, so it is cleared only in `finally`.
+  const timeout = setTimeout(() => controller.abort(), 10_000);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10_000);
     const response = await fetch(
       `https://ariregister.rik.ee/est/api/autocomplete?q=${encodeURIComponent(regCode)}`,
       { signal: controller.signal },
     );
-    clearTimeout(timeout);
 
     if (!response.ok) return null;
 
-    const contentLength = Number(response.headers.get("content-length") ?? "0");
-    if (contentLength > 64 * 1024) return null;
-    const text = await response.text();
-    if (text.length > 64 * 1024) return null;
+    const text = await readCappedBody(response, 64 * 1024);
+    if (text === null) return null;
     // Live shape: { status, data: [{ reg_code (number), name, legal_address, status }] }.
     // Autocomplete is a prefix search, so require an exact reg_code match.
     const payload: unknown = JSON.parse(text);
@@ -183,6 +182,8 @@ export async function fetchRegistryData(regCode?: string, country = "EST", fallb
     };
   } catch {
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
