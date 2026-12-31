@@ -2,9 +2,9 @@
   "profile": "standard",
   "measurement": {
     "toolCount": 133,
-    "toolsListBytes": 232904,
+    "toolsListBytes": 233049,
     "descriptionsBytes": 31761,
-    "inputSchemasBytes": 169077,
+    "inputSchemasBytes": 169222,
     "largestTool": {
       "name": "book_lightyear_trades",
       "bytes": 15088
@@ -3888,7 +3888,7 @@
             "type": "string"
           },
           "file_path": {
-            "description": "Absolute path to the source document (PDF/JPG/PNG), or inline content as base64:<data> or base64:<ext>:<data>.",
+            "description": "Absolute path to the source document (PDF/JPG/PNG), or inline content as base64:<data> or base64:<ext>:<data>. Inline max ~7 MB.",
             "type": "string"
           },
           "id": {
@@ -4922,7 +4922,7 @@
             "type": "string"
           },
           "file_path": {
-            "description": "Lightyear AccountStatement CSV path/base64",
+            "description": "Lightyear AccountStatement CSV path/base64. Inline max ~7 MB.",
             "type": "string"
           },
           "file_ref": {
@@ -5817,7 +5817,7 @@
         "additionalProperties": false,
         "properties": {
           "file_path": {
-            "description": "CapitalGainsStatement path/base64 input. Provide exactly one of file_path or file_ref.",
+            "description": "CapitalGainsStatement path/base64 input. Inline max ~7 MB. Provide exactly one of file_path or file_ref.",
             "type": "string"
           },
           "file_ref": {
@@ -6381,7 +6381,7 @@
             "type": "number"
           },
           "file_path": {
-            "description": "AccountStatement path/base64 input. Provide exactly one of file_path, file_ref or mcp_activity.",
+            "description": "AccountStatement path/base64 input. Inline max ~7 MB. Provide exactly one of file_path, file_ref or mcp_activity.",
             "type": "string"
           },
           "file_ref": {
@@ -6616,7 +6616,7 @@
             "type": "number"
           },
           "file_path": {
-            "description": "AccountStatement path/base64 input. For opening best from the account's first day. Provide exactly one of file_path, file_ref or mcp_activity.",
+            "description": "AccountStatement path/base64 input. Inline max ~7 MB. For opening best from the account's first day. Provide exactly one of file_path, file_ref or mcp_activity.",
             "type": "string"
           },
           "file_ref": {
@@ -7252,7 +7252,7 @@
             "type": "object"
           },
           "file_path": {
-            "description": "AccountStatement path/base64 input. Provide exactly one of file_path, file_ref or mcp_activity.",
+            "description": "AccountStatement path/base64 input. Inline max ~7 MB. Provide exactly one of file_path, file_ref or mcp_activity.",
             "type": "string"
           },
           "file_ref": {
@@ -7769,7 +7769,7 @@
             "type": "number"
           },
           "file_path": {
-            "description": "Absolute path/base64 Wise CSV input. For CSV provide exactly one of file_path or file_ref.",
+            "description": "Absolute path/base64 Wise CSV input. Inline max ~7 MB. For CSV provide exactly one of file_path or file_ref.",
             "type": "string"
           },
           "file_ref": {
@@ -8104,7 +8104,7 @@
             "type": "string"
           },
           "file_path": {
-            "description": "Absolute path or base64 (CAMT XML or LHV MCP .json / json:<raw JSON> / base64:json:<data>). Provide exactly one of file_path or file_ref. Never echo inline statements.",
+            "description": "Absolute path or base64 (CAMT XML or LHV MCP .json / json:<raw JSON> / base64:json:<data>). Inline max ~7 MB. Provide exactly one of file_path or file_ref. Never echo inline statements.",
             "type": "string"
           },
           "file_ref": {

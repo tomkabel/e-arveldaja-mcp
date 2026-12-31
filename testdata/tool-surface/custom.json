@@ -2,12 +2,12 @@
   "profile": "custom",
   "measurement": {
     "toolCount": 86,
-    "toolsListBytes": 118789,
+    "toolsListBytes": 118843,
     "descriptionsBytes": 17327,
-    "inputSchemasBytes": 80814,
+    "inputSchemasBytes": 80868,
     "largestTool": {
       "name": "import_wise_transactions",
-      "bytes": 9657
+      "bytes": 9675
     },
     "serverInstructionsBytes": 1191,
     "promptMetadataBytes": 8972,
@@ -2717,7 +2717,7 @@
             "type": "string"
           },
           "file_path": {
-            "description": "Absolute path to the source document (PDF/JPG/PNG), or inline content as base64:<data> or base64:<ext>:<data>.",
+            "description": "Absolute path to the source document (PDF/JPG/PNG), or inline content as base64:<data> or base64:<ext>:<data>. Inline max ~7 MB.",
             "type": "string"
           },
           "id": {
@@ -3586,7 +3586,7 @@
             "type": "number"
           },
           "file_path": {
-            "description": "Absolute path/base64 Wise CSV input. For CSV provide exactly one of file_path or file_ref.",
+            "description": "Absolute path/base64 Wise CSV input. Inline max ~7 MB. For CSV provide exactly one of file_path or file_ref.",
             "type": "string"
           },
           "file_ref": {
@@ -3921,7 +3921,7 @@
             "type": "string"
           },
           "file_path": {
-            "description": "Absolute path or base64 (CAMT XML or LHV MCP .json / json:<raw JSON> / base64:json:<data>). Provide exactly one of file_path or file_ref. Never echo inline statements.",
+            "description": "Absolute path or base64 (CAMT XML or LHV MCP .json / json:<raw JSON> / base64:json:<data>). Inline max ~7 MB. Provide exactly one of file_path or file_ref. Never echo inline statements.",
             "type": "string"
           },
           "file_ref": {
