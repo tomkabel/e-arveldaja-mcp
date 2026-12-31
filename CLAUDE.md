@@ -174,7 +174,9 @@ holding only this connection's records, unstamped.
 refuses `company_mismatch` when any identifier both sides have differs or none
 of equal registry code / equal tax reference number / equal name on the same
 server holds. Dry run lists per file `new | identical | differs | skipped`
-(index/log are regenerated/kept), row-level rule diffs (sandboxed) and state
+(index/log are regenerated/kept), row-level rule diffs (sandboxed; a `new`
+file has every field and row as added, plus `imported_text`, the whole file
+capped at 4000 characters; cuts are flagged per file and named in `notes`) and state
 record counts, issuing a `plan_handle` bound to the file digest, the args and a
 digest of the touched local files; execute re-checks both under `withBundleLock`
 (`plan_drift`). A differing rule file is replaced only when named in

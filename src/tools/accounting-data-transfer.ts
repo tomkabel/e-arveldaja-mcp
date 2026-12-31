@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from 
 import { dirname, extname, isAbsolute, resolve } from "path";
 import { z } from "zod";
 import { registerTool } from "../mcp-compat.js";
-import { toMcpJson, wrapUntrustedOcr } from "../mcp-json.js";
+import { capUntrustedText, toMcpJson, wrapUntrustedOcr } from "../mcp-json.js";
 import { destructive } from "../annotations.js";
 import { toolError } from "../tool-error.js";
 import { logAudit } from "../audit-log.js";
@@ -55,6 +55,7 @@ const MAX_RULE_FILE_BYTES = 256 * 1024;
 const MAX_FILES = 5000;
 const MAX_DETAILED_DIFFS = 200;
 const MAX_ROWS_PER_DIFF = 200;
+const MAX_IMPORTED_TEXT_CHARS = 4000;
 export const ACCOUNTING_DATA_IMPORT_DOMAIN = "accounting_data_import";
 
 /** The connection-scoped state stores a company export carries (file name → label). */
@@ -433,6 +434,11 @@ export interface ImportRuleFilePlan {
   /** rule_file_invalid: why the rule reader would reject the file (text from the file is sandbox-wrapped). */
   problem?: string;
   diff?: RuleFileDiff;
+  /** New files only: the file as written, so prose and lines outside fields and rows are seen too. */
+  imported_text?: string;
+  imported_text_truncated?: true;
+  /** The preview left this file's diff and text out (MAX_DETAILED_DIFFS). */
+  diff_omitted?: true;
 }
 
 export interface ImportStateStorePlan {
@@ -479,7 +485,9 @@ export interface AccountingDataImportResultPayload {
 
 const stripTimestamp = (content: string) => content.replace(/\r\n/g, "\n").replace(/^timestamp:.*$/m, "").trimEnd();
 const rowKey = (row: Row) => row.account_id ?? row.expense_account ?? JSON.stringify(row);
-const wrapRow = (row: Row): Row => Object.fromEntries(Object.entries(row).map(([k, v]) => [k, wrapUntrustedOcr(v) ?? v]));
+// Field names and table headers are file text too; only plain identifiers stay unwrapped.
+const wrapName = (name: string): string => /^[a-z0-9_]{1,64}$/.test(name) ? name : wrapUntrustedOcr(name)!;
+const wrapRow = (row: Row): Row => Object.fromEntries(Object.entries(row).map(([k, v]) => [wrapName(k), wrapUntrustedOcr(v) ?? v]));
 
 function diffRuleFile(localContent: string, importedContent: string): RuleFileDiff {
   const local = parseRuleFileContent(localContent);
@@ -490,7 +498,7 @@ function diffRuleFile(localContent: string, importedContent: string): RuleFileDi
     if (field === "timestamp") continue;
     const a = local.frontmatter[field] ?? null;
     const b = imported.frontmatter[field] ?? null;
-    if (a !== b) fieldChanges.push({ field, local: wrapUntrustedOcr(a) ?? null, imported: wrapUntrustedOcr(b) ?? null });
+    if (a !== b) fieldChanges.push({ field: wrapName(field), local: wrapUntrustedOcr(a) ?? null, imported: wrapUntrustedOcr(b) ?? null });
   }
   const localRows = new Map(local.rows.map(row => [rowKey(row), row]));
   const importedRows = new Map(imported.rows.map(row => [rowKey(row), row]));
@@ -640,7 +648,15 @@ function buildImportPlan(
       }
       const localContent = legacy?.concepts.get(file.path) ?? (existsSync(localPath) ? readFileSync(localPath, "utf8") : undefined);
       if (localContent === undefined) {
-        plan.rules.push({ path: file.path, status: "new", action: "write" });
+        const text = capUntrustedText(file.content, MAX_IMPORTED_TEXT_CHARS);
+        plan.rules.push({
+          path: file.path,
+          status: "new",
+          action: "write",
+          diff: diffRuleFile("", file.content),
+          imported_text: wrapUntrustedOcr(text.text),
+          ...(text.truncated ? { imported_text_truncated: true as const } : {}),
+        });
         plan.ruleWrites.push({ rel: file.path, content: file.content });
         continue;
       }
@@ -864,8 +880,15 @@ async function handleImport(api: ApiContext, ctx: RuntimeSafetyContext, args: Im
     let detailed = 0;
     let truncated = false;
     for (const rule of plan.rules) {
-      if (rule.diff && ++detailed > MAX_DETAILED_DIFFS) { delete rule.diff; truncated = true; }
+      if (rule.diff && ++detailed > MAX_DETAILED_DIFFS) {
+        delete rule.diff;
+        delete rule.imported_text;
+        delete rule.imported_text_truncated;
+        rule.diff_omitted = true;
+        truncated = true;
+      }
     }
+    const cut = plan.rules.filter(r => r.diff_omitted || r.imported_text_truncated || r.diff?.rows_truncated).map(r => r.path);
     const payload: AccountingDataImportPreviewPayload = {
       mode: "import",
       status: "ready_for_approval",
@@ -882,7 +905,7 @@ async function handleImport(api: ApiContext, ctx: RuntimeSafetyContext, args: Im
         ...(plan.legacyMigration ? { legacy_migration: plan.legacyMigration } : {}) },
       held,
       ...(truncated ? { diffs_truncated: true as const } : {}),
-      notes: [...notes, ...plan.lightyearNotes, ...(plan.legacyMigration ? [
+      notes: [...notes, ...(cut.length ? [`This preview does not show everything in: ${cut.join(", ")}. Read these files in the export before approving.`] : []), ...plan.lightyearNotes, ...(plan.legacyMigration ? [
         `Before importing, migrate the local legacy rules into the active bundle (${plan.legacyMigration.concept_count} concept files). ` +
         (plan.legacyMigration.archive_if_absent ? "The original will be renamed with a .migrated suffix if possible." : "A .migrated archive already exists, so the original will remain in place."),
       ] : [])],
