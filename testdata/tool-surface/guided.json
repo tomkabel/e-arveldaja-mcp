@@ -2,12 +2,12 @@
   "profile": "guided",
   "measurement": {
     "toolCount": 19,
-    "toolsListBytes": 43746,
+    "toolsListBytes": 43782,
     "descriptionsBytes": 4796,
-    "inputSchemasBytes": 34318,
+    "inputSchemasBytes": 34354,
     "largestTool": {
       "name": "process_bank_input",
-      "bytes": 10449
+      "bytes": 10467
     },
     "serverInstructionsBytes": 1159,
     "promptMetadataBytes": 8931,
@@ -584,7 +584,7 @@
             "type": "number"
           },
           "file_path": {
-            "description": "Absolute path or base64 (LHV MCP: a .json file, json:<raw JSON> or base64:json:<data>). Provide exactly one of file_ref or file_path. Never echo inline statements.",
+            "description": "Absolute path or base64 (LHV MCP: a .json file, json:<raw JSON> or base64:json:<data>). Inline max ~7 MB. Provide exactly one of file_ref or file_path. Never echo inline statements.",
             "type": "string"
           },
           "file_ref": {
@@ -975,7 +975,7 @@
             "type": "number"
           },
           "file_path": {
-            "description": "Absolute document path or base64 instead of file_ref.",
+            "description": "Absolute document path or base64 instead of file_ref. Inline max ~7 MB.",
             "type": "string"
           },
           "file_ref": {

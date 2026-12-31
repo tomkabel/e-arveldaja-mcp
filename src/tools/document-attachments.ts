@@ -14,6 +14,7 @@ import { toolError } from "../tool-error.js";
 import { log } from "../logger.js";
 import { recordReceiptAttachmentDigest, sha256OfBase64 } from "../receipts/attachment-digest-store.js";
 import { withPurchaseDocumentLock } from "../documents/purchase-invoice-lock.js";
+import { INLINE_INPUT_LIMIT_NOTE } from "../inline-input-limit.js";
 
 /**
  * The RIK e-Financials `document_user` endpoint (GET/PUT/DELETE
@@ -95,7 +96,7 @@ export function registerDocumentAttachmentTools(server: McpServer, api: ApiConte
     {
       entity_type: entityTypeParam,
       id: coerceId.describe("ID of the record to attach the document to."),
-      file_path: z.string().describe("Absolute path to the source document (PDF/JPG/PNG), or inline content as base64:<data> or base64:<ext>:<data>."),
+      file_path: z.string().describe(`Absolute path to the source document (PDF/JPG/PNG), or inline content as base64:<data> or base64:<ext>:<data>. ${INLINE_INPUT_LIMIT_NOTE}`),
       file_name: z.string().optional().describe("Name for the uploaded document; defaults to the source file's name. The file's extension is kept."),
       replace_existing: z.boolean().optional().describe("Overwrite a document already attached to the record (the old file is lost). Default false: refuse with document_exists."),
     },

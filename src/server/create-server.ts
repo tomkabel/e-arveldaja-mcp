@@ -3,6 +3,7 @@ import { installShutdownHandlers } from "../shutdown.js";
 import { createHash } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { reportOversizedStdioMessage } from "../inline-input-limit.js";
 import {
   loadDotenvFiles,
   loadAllConfigs,
@@ -757,6 +758,7 @@ export async function createMcpServer(
   // Start server
   installShutdownHandlers();
   const transport = new StdioServerTransport();
+  reportOversizedStdioMessage(transport);
   await server.connect(transport);
 
   // Route log output through MCP logging protocol. When EARVELDAJA_LOG_FILE
