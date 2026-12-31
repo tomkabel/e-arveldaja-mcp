@@ -395,6 +395,44 @@ describe("audit log Markdown rendering", () => {
     }
   });
 
+  it("finds guided sale confirm, invalidate and delete by their filter values", async () => {
+    tempDir = await mkdtemp(join(tmpdir(), "audit-guided-sale-"));
+    const audit = await loadAuditLogModule(tempDir);
+    audit.initAuditLog(() => "acme");
+    const { setupSaleTools } = await import("./__fixtures__/sale-tools.js");
+    try {
+      const tools = await setupSaleTools();
+      const id = await tools.sale({}, false);
+      for (const action of ["confirm", "invalidate", "delete"]) {
+        const args = { action, id };
+        const prepared = await tools.call("manage_sale_invoice", { ...args, mode: "prepare" });
+        await tools.call("manage_sale_invoice", { ...args, mode: "execute", plan_handle: prepared.plan_handle });
+      }
+      for (const action of ["CONFIRMED", "INVALIDATED", "DELETED"] as const) {
+        const found = audit.getAuditLog({ action, entity_type: "sale_invoice" });
+        expect(found).toContain(`"a":"${action}","e":"sale_invoice","id":${id}`);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("finds entries logged under the old action names without rewriting the log", async () => {
+    tempDir = await mkdtemp(join(tmpdir(), "audit-legacy-actions-"));
+    const audit = await loadAuditLogModule(tempDir);
+    audit.initAuditLog(() => "acme");
+    const stored = ["CONFIRM", "INVALIDATE", "DELETE"].map((a, index) =>
+      `### 2026-03-01 10:00:0${index} — old #${index + 1}\n\n<!-- audit:{"t":"manage_sale_invoice","a":"${a}","e":"sale_invoice","id":${index + 1}} -->\nold\n---\n\n`).join("");
+    const logFile = join(tempDir, "logs", "acme.audit.md");
+    writeFileSync(logFile, stored);
+    for (const [index, action] of (["CONFIRMED", "INVALIDATED", "DELETED"] as const).entries()) {
+      const found = audit.getAuditLog({ action });
+      expect(found).toContain(`old #${index + 1}`);
+      expect(found.match(/<!-- audit:/g)).toHaveLength(1);
+    }
+    expect(readFileSync(logFile, "utf-8")).toBe(stored);
+  });
+
   it("renders batch reasons with a human label instead of the raw detail key", async () => {
     process.env.EARVELDAJA_AUDIT_LANG = "et";
     tempDir = await mkdtemp(join(tmpdir(), "e-arveldaja-audit-log-render-batch-"));
@@ -1515,7 +1553,7 @@ describe("clear_session_log tombstone (L7) and audit-failure visibility (L4)", (
     }
   });
 
-  const entry = (id: number) => ({
+  const entry = (id: number): Parameters<typeof import("./audit-log.js").logAudit>[0] => ({
     tool: "create_journal",
     action: "CREATED",
     entity_type: "journal",

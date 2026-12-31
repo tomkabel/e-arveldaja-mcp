@@ -2,9 +2,9 @@
   "profile": "standard",
   "measurement": {
     "toolCount": 133,
-    "toolsListBytes": 232904,
+    "toolsListBytes": 233029,
     "descriptionsBytes": 31761,
-    "inputSchemasBytes": 169077,
+    "inputSchemasBytes": 169202,
     "largestTool": {
       "name": "book_lightyear_trades",
       "bytes": 15088
@@ -166,6 +166,11 @@
               "RECOVERY_RELEASED",
               "SENT",
               "DELETE_FAILED",
+              "PREPARE_FAILED",
+              "CONFIRM_FAILED",
+              "LEDGER_CHECK_FAILED",
+              "RELEASED",
+              "ACKNOWLEDGED",
               "CONNECTION_SWITCH_INTERRUPTED",
               "STOPPED",
               "MUTATION_INDETERMINATE",
@@ -198,7 +203,9 @@
               "bank_account",
               "invoice_info",
               "tool_execution",
-              "company_data"
+              "company_data",
+              "camt_journal_review",
+              "company_vat_status"
             ],
             "type": "string"
           },
